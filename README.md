@@ -48,6 +48,19 @@ npm run dev                    # http://localhost:3000
 
 ## 2. 部署到 Vercel（免费）
 
+### 2.0 当前线上状态（已部署）
+
+| 项 | 值 |
+| --- | --- |
+| 线上地址 | **https://our-pet-beta.vercel.app** |
+| Vercel 账号 | `1nannian1`（Hobby 免费版） |
+| GitHub 仓库 | https://github.com/1NanNian1/our-pet（public） |
+| 项目设置 | Framework = Next.js，Root Directory = `./`，Node = 26.x |
+| Git 集成 | 已安装 Vercel GitHub App，`createDeployments = enabled`（推 main 即自动部署） |
+| 当前状态 | 线上为**本地演示模式**——还没配 Supabase 环境变量，数据只存在各自浏览器里 |
+
+配好 Supabase 后按 2.3 加两个环境变量并 Redeploy，就会切成真实联机模式。
+
 ### 2.1 推送到 GitHub
 
 本目录已经是独立的 git 仓库（`git log` 可查看提交记录）：
@@ -60,6 +73,10 @@ gh repo create our-pet --private --source=. --push      # 有 gh CLI 时
 ```
 
 > 如果你把整个工作区（上一级目录）推到 GitHub，记得在 Vercel 项目里把 **Root Directory** 设成 `pet`。
+>
+> **GitHub 仓库可见性**：想让 Vercel 用「Enter a git repository URL」直接导入，仓库必须是 **public**（或给 Vercel 完整 GitHub App 授权）。当前 `1NanNian1/our-pet` 是 public。
+>
+> **踩坑**：Vercel 新建项目时若没走对 provider，可能把 `gitProviderOptions.createDeployments` 设成 `disabled`，之后 push 不触发部署。改成 `enabled` 即可，或者直接 push 一次 main 触发。
 
 ### 2.2 在 Vercel 导入
 
