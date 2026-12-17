@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fbf3e9;
+  --color-paper: #fffdfa;
+  --color-ink: #3a2e2a;
+  --color-muted: #8a7770;
+  --color-line: #ecdccf;
+  --color-peach: #e07a5f;
+  --color-peach-dark: #c15f45;
+  --color-sage: #81b29a;
+  --color-sage-dark: #5f9179;
+  --color-gold: #f2cc8f;
+  --color-gold-dark: #b8863b;
+  --color-sky: #7fa8c9;
+  --color-rose: #d9778a;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-rounded: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", ui-rounded, system-ui, sans-serif;
+
+  --shadow-card: 0 1px 2px rgba(58, 46, 42, 0.04), 0 10px 28px -14px rgba(58, 46, 42, 0.22);
+  --shadow-float: 0 14px 44px -14px rgba(58, 46, 42, 0.38);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  background-image: radial-gradient(circle at 10% 6%, rgba(224, 122, 95, 0.12), transparent 40%),
+    radial-gradient(circle at 92% 90%, rgba(129, 178, 154, 0.16), transparent 42%);
+  background-attachment: fixed;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+textarea {
+  font-size: 16px; /* 避免 iOS 聚焦时自动放大 */
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.32s ease-out both;
+}
+
+.animate-pop {
+  animation: pop 0.22s ease-out both;
+}
+
+.floaty {
+  animation: floaty 3.2s ease-in-out infinite;
+}
+
+.safe-bottom {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: calc(0.75rem + env(safe-area-inset-top));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
