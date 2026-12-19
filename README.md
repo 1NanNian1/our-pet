@@ -52,7 +52,8 @@ npm run dev                    # http://localhost:3000
 
 | 项 | 值 |
 | --- | --- |
-| 线上地址 | **https://our-pet-beta.vercel.app** |
+| 线上地址（国内可直连，推荐） | **https://wbapp-kzhzabcckm3h1uk1v5oj3t.apps.workbuddy.host/?sharecode=YBTW6FXTGK** |
+| 线上地址（Vercel 生产域名） | https://our-pet-beta.vercel.app |
 | Vercel 账号 | `1nannian1`（Hobby 免费版） |
 | GitHub 仓库 | https://github.com/1NanNian1/our-pet（public） |
 | 项目设置 | Framework = Next.js，Root Directory = `./`，Node = 26.x |
@@ -60,6 +61,11 @@ npm run dev                    # http://localhost:3000
 | 当前状态 | 线上为**本地演示模式**——还没配 Supabase 环境变量，数据只存在各自浏览器里 |
 
 配好 Supabase 后按 2.3 加两个环境变量并 Redeploy，就会切成真实联机模式。
+
+> **两个地址的区别**
+> - WorkBuddy 应用托管地址（`*.apps.workbuddy.host`）：国内网络可直连，打开时带 `?sharecode=...`；代码改动后需重新发布才会更新。
+> - Vercel 地址：`our-pet-beta.vercel.app` 可直接访问；`our-pet-1nannian1.vercel.app` 被 Vercel 部署保护（Vercel Authentication）拦成登录页，需要登录 Vercel 才能看，或在项目 Settings → Deployment Protection 里关掉保护。
+> - `package-lock.json` 的 `resolved` 已从 npmmirror 改回 `registry.npmjs.org`，否则无外网镜像的构建沙箱会报 `EALLOWREMOTE`。
 
 ### 2.1 推送到 GitHub
 
