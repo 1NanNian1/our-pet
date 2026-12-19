@@ -60,10 +60,27 @@ export default function LandingGate() {
   };
 
   const handleJoin = async (code: string, nickname: string) => {
-    const entry = await run(() => backend.joinRoom(code, nickname));
-    if (!entry) return;
-    saveIdentity(mode, { roomId: entry.roomId, playerId: entry.playerId, code: entry.code, role: entry.role });
-    router.push(`/room/${entry.code}`);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const entry = await backend.joinRoom(code, nickname);
+      saveIdentity(mode, { roomId: entry.roomId, playerId: entry.playerId, code: entry.code, role: entry.role });
+      router.push(`/room/${entry.code}`);
+    } catch (e) {
+      const m = errMsg(e);
+      const c = code.trim();
+      // 房间已经开局 / 已满：跳到房间门槛页，那里可以点自己的名字用原身份回来
+      // （换手机、或 iPhone 主屏幕 App 存储和 Safari 隔离时走这条路）
+      if (backend.claimSeat && /^\d{6}$/.test(c) && /游戏已开始|房间已满|不是房间成员/.test(m)) {
+        router.push(`/room/${c}`);
+        return;
+      }
+      setToast(m);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   if (!booted) {

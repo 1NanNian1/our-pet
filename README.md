@@ -120,7 +120,14 @@ supabase secrets set AI_MODEL=gpt-4o-mini              # 可选
 ### 2.5 国内访问与 PWA
 
 - `*.vercel.app` 默认域名在国内部分网络下可能打不开：最稳是 **Settings → Domains** 绑定自己的域名，再加一条 CNAME 指向 `cname.vercel-dns.com`。
-- 添加到主屏幕：iPhone Safari 分享 → 「添加到主屏幕」；Android Chrome 地址栏附近会出现「安装应用」。
+- **添加到手机主屏幕**：
+  - iPhone（Safari）：先打开完整分享链接（带 `?sharecode=...`），点底部「分享」→「添加到主屏幕」。
+  - Android（Chrome / Edge）：打开链接后，菜单里点「安装应用」或「添加到主屏幕」。
+  - 已带 PWA：`manifest.webmanifest`（standalone、192/512 图标）+ `sw.js` + `apple-mobile-web-app-capable`。
+- **主屏幕图标的启动地址**：
+  - `public/manifest.webmanifest` 的 `start_url` 是 `/?sharecode=YBTW6FXTGK`（WorkBuddy 托管必须带分享码才会种下访问 Cookie）。
+  - `src/app/pwa.webmanifest/route.ts` 是动态版本：WorkBuddy 域名下同样带分享码，Vercel / 本地返回 `/`。
+- **iPhone 主屏幕 App 的存储和 Safari 是隔离的**：从主屏幕图标打开会是一个全新的匿名用户，进不了已经开局的房间。此时在首页「加入房间」里输入房间码，会自动跳到房间门槛页，点「我是 主人A / 主人B」即可用原身份回来（`room_seats` + `claim_seat` RPC，认领后 Safari 那边的身份会失效，可以再认领回来）。Android 主屏幕 App 和 Chrome 共享存储，没有这个问题。
 
 ---
 
