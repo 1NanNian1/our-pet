@@ -7,7 +7,7 @@ import { getBackend } from "@/lib/backend";
 import { petVoice } from "@/lib/petVoice";
 import { UNLOCKS } from "@/lib/rules";
 import { clearIdentity, saveIdentity } from "@/lib/session";
-import type { RoomState, SettleResult } from "@/lib/types";
+import type { Role, RoomSeats, RoomState, SettleResult } from "@/lib/types";
 import Lobby from "./Lobby";
 import TabBar, { type TabKey } from "./TabBar";
 import PetHome from "./PetHome";
@@ -65,6 +65,7 @@ export default function RoomApp({ code, page }: Props) {
   const [toast, setToast] = useState<string | null>(null);
   const [settleInfo, setSettleInfo] = useState<SettleInfo | null>(null);
   const [gateNick, setGateNick] = useState("");
+  const [seats, setSeats] = useState<RoomSeats | null>(null);
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -74,6 +75,23 @@ export default function RoomApp({ code, page }: Props) {
     }
     return () => clearTimeout(t);
   }, []);
+
+  // 门槛页：拉一下房间里的两个座位，方便换设备 / 主屏幕 App（存储独立）用原身份回来
+  useEffect(() => {
+    if (!gate || !backend.roomSeats) return;
+    let cancelled = false;
+    void backend
+      .roomSeats(code)
+      .then((s) => {
+        if (!cancelled) setSeats(s);
+      })
+      .catch(() => {
+        /* 房间不存在等情况：不显示恢复入口即可 */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gate, code]);
 
   const refresh = useCallback(async (c: string) => {
     try {
@@ -169,6 +187,14 @@ export default function RoomApp({ code, page }: Props) {
     await refresh(code);
   };
 
+  const handleClaimSeat = async (role: Role) => {
+    if (!backend.claimSeat) return;
+    const entry = await run(() => backend.claimSeat!(code, role));
+    if (!entry) return;
+    saveIdentity(mode, { roomId: entry.roomId, playerId: entry.playerId, code: entry.code, role: entry.role });
+    await refresh(code);
+  };
+
   const handleStart = async () => {
     if (!state) return;
     const res = await run(() => backend.startGame(state.room.id));
@@ -228,6 +254,8 @@ export default function RoomApp({ code, page }: Props) {
         onNickname={setGateNick}
         busy={busy}
         onJoin={() => void handleJoinGate()}
+        seats={seats}
+        onClaim={(role) => void handleClaimSeat(role)}
       />
     );
   } else if (fatal && !state) {
@@ -242,6 +270,8 @@ export default function RoomApp({ code, page }: Props) {
         onNickname={setGateNick}
         busy={busy}
         onJoin={() => void handleJoinGate()}
+        seats={seats}
+        onClaim={(role) => void handleClaimSeat(role)}
       />
     );
   } else if (state.room.status === "waiting") {
@@ -343,12 +373,16 @@ function JoinGate({
   onNickname,
   busy,
   onJoin,
+  seats,
+  onClaim,
 }: {
   code: string;
   nickname: string;
   onNickname: (v: string) => void;
   busy: boolean;
   onJoin: () => void;
+  seats: RoomSeats | null;
+  onClaim: (role: Role) => void;
 }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 safe-top">
@@ -378,6 +412,28 @@ function JoinGate({
         >
           {busy ? "正在加入…" : "加入房间"}
         </button>
+        {seats && seats.seats.length > 0 && (
+          <div data-testid="gate-claim" className="mt-5 rounded-2xl border border-dashed border-line bg-cream/50 p-4">
+            <p className="text-center text-xs leading-relaxed text-muted">
+              已经在「{seats.petName}」的小窝里了？
+              <br />
+              换了手机或从主屏幕图标打开时，点自己的名字回到原来的身份。
+            </p>
+            <div className="mt-3 flex gap-2">
+              {seats.seats.map((s) => (
+                <button
+                  key={s.role}
+                  data-testid={`gate-claim-${s.role}`}
+                  onClick={() => onClaim(s.role)}
+                  disabled={busy}
+                  className="flex-1 rounded-xl border border-line bg-paper px-3 py-2.5 text-sm font-medium text-ink transition active:scale-[0.98] disabled:opacity-60"
+                >
+                  我是 {s.nickname}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Link href="/" className="mt-4 block text-center text-xs text-muted underline-offset-2 hover:underline">
           回首页，自己创建一只
         </Link>

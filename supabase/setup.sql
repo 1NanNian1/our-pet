@@ -264,6 +264,77 @@ begin
 end;
 $$;
 
+-- 2.2b 房间座位（给「换手机 / 主屏幕 App 存储独立」时恢复身份用）
+create or replace function room_seats(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_room rooms%rowtype;
+  v_seats jsonb;
+begin
+  if auth.uid() is null then raise exception '未登录'; end if;
+
+  select * into v_room from rooms where code = trim(p_code);
+  if not found then raise exception '房间不存在'; end if;
+
+  select coalesce(
+    jsonb_agg(jsonb_build_object('role', role, 'nickname', nickname) order by role),
+    '[]'::jsonb
+  )
+  into v_seats
+  from players
+  where room_id = v_room.id;
+
+  return jsonb_build_object(
+    'room_id', v_room.id,
+    'code', v_room.code,
+    'pet_name', v_room.pet_name,
+    'status', v_room.status,
+    'seats', v_seats
+  );
+end;
+$$;
+
+-- 2.2c 恢复身份：把某个角色的座位重新绑定到当前匿名用户
+-- 场景：iPhone 主屏幕 App 的存储和 Safari 相互隔离，会是一个全新的匿名用户，
+-- 这时用房间码 + 角色认领原来的座位（房间码本身就是两个人的共享密钥）。
+create or replace function claim_seat(p_code text, p_role text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_room rooms%rowtype;
+  v_player players%rowtype;
+  v_existing players%rowtype;
+begin
+  if v_uid is null then raise exception '未登录'; end if;
+  if p_role not in ('A', 'B') then raise exception '角色无效'; end if;
+
+  select * into v_room from rooms where code = trim(p_code) for update;
+  if not found then raise exception '房间不存在'; end if;
+  if v_room.expires_at < now() then raise exception '房间已过期'; end if;
+
+  -- 已经在房间里：直接返回自己的座位
+  select * into v_existing from players where room_id = v_room.id and user_id = v_uid;
+  if found then
+    return jsonb_build_object('room_id', v_room.id, 'player_id', v_existing.id, 'code', v_room.code, 'role', v_existing.role);
+  end if;
+
+  select * into v_player from players where room_id = v_room.id and role = p_role;
+  if not found then raise exception '这个位置还没有人'; end if;
+
+  update players set user_id = v_uid where id = v_player.id;
+
+  return jsonb_build_object('room_id', v_room.id, 'player_id', v_player.id, 'code', v_room.code, 'role', v_player.role);
+end;
+$$;
+
 -- 2.3 开始游戏
 create or replace function start_game(p_room_id uuid)
 returns jsonb
@@ -642,6 +713,8 @@ revoke all on function create_day_tasks(uuid, int) from public;
 -- 前端可调用的 RPC
 revoke all on function create_room(text, text, text, text) from public;
 revoke all on function join_room(text, text) from public;
+revoke all on function room_seats(text) from public;
+revoke all on function claim_seat(text, text) from public;
 revoke all on function start_game(uuid) from public;
 revoke all on function submit_care(uuid, text, text) from public;
 revoke all on function settle_day(uuid, int) from public;
@@ -649,6 +722,8 @@ revoke all on function next_day(uuid) from public;
 
 grant execute on function create_room(text, text, text, text) to authenticated;
 grant execute on function join_room(text, text) to authenticated;
+grant execute on function room_seats(text) to authenticated;
+grant execute on function claim_seat(text, text) to authenticated;
 grant execute on function start_game(uuid) to authenticated;
 grant execute on function submit_care(uuid, text, text) to authenticated;
 grant execute on function settle_day(uuid, int) to authenticated;

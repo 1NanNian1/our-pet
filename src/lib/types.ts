@@ -88,6 +88,19 @@ export interface RoomEntry {
   role: Role;
 }
 
+export interface SeatInfo {
+  role: Role;
+  nickname: string;
+}
+
+export interface RoomSeats {
+  roomId: string;
+  code: string;
+  petName: string;
+  status: RoomStatus;
+  seats: SeatInfo[];
+}
+
 export interface SubmitResult {
   status: "completed" | "waiting";
   task_type: TaskType;
@@ -132,6 +145,10 @@ export interface GameBackend {
   mode: "supabase" | "local";
   createRoom(input: CreateRoomInput): Promise<RoomEntry>;
   joinRoom(code: string, nickname: string): Promise<RoomEntry>;
+  /** 查房间里的两个座位（仅真实联机模式提供：给换设备 / 主屏幕 App 恢复身份用） */
+  roomSeats?(code: string): Promise<RoomSeats>;
+  /** 用原角色认领座位（仅真实联机模式提供） */
+  claimSeat?(code: string, role: Role): Promise<RoomEntry>;
   startGame(roomId: string): Promise<void>;
   submitCare(taskId: string, choice: string | null, content: string | null): Promise<SubmitResult>;
   settleDay(roomId: string, day: number): Promise<SettleResult>;

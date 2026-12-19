@@ -65,6 +65,8 @@ revoke all on function create_day_tasks(uuid, int) from public;
 -- 前端可调用的 RPC
 revoke all on function create_room(text, text, text, text) from public;
 revoke all on function join_room(text, text) from public;
+revoke all on function room_seats(text) from public;
+revoke all on function claim_seat(text, text) from public;
 revoke all on function start_game(uuid) from public;
 revoke all on function submit_care(uuid, text, text) from public;
 revoke all on function settle_day(uuid, int) from public;
@@ -72,6 +74,8 @@ revoke all on function next_day(uuid) from public;
 
 grant execute on function create_room(text, text, text, text) to authenticated;
 grant execute on function join_room(text, text) to authenticated;
+grant execute on function room_seats(text) to authenticated;
+grant execute on function claim_seat(text, text) to authenticated;
 grant execute on function start_game(uuid) to authenticated;
 grant execute on function submit_care(uuid, text, text) to authenticated;
 grant execute on function settle_day(uuid, int) to authenticated;

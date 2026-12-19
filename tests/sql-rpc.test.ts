@@ -415,11 +415,46 @@ async function main() {
   eq(pubTables, ["care_submissions", "care_tasks", "messages", "pet_diaries", "players", "rooms"], "Realtime 发布了 6 张表");
 
   // ============================================================
+  section("10b. 换设备恢复身份（room_seats / claim_seat）");
+  const G = "77777777-7777-7777-7777-777777777777";
+  const H = "88888888-8888-8888-8888-888888888888";
+  const G2 = "99999999-9999-9999-9999-999999999999";
+  const H2 = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+  const seatRoom = await rpc<any>(G, "create_room", ["座位测试", "dog", "quiet", "老A"]);
+  await expectError(G2, "room_seats", ["000000"], /房间不存在/, "room_seats：房间不存在时报错");
+  const seatsWaiting = await rpc<any>(G2, "room_seats", [seatRoom.code]);
+  eq(seatsWaiting.seats, [{ role: "A", nickname: "老A" }], "room_seats：等待中只显示 A 一个座位");
+  await expectError(G2, "claim_seat", [seatRoom.code, "B"], /这个位置还没有人/, "claim_seat：空座位不能认领");
+  await expectError(G2, "claim_seat", [seatRoom.code, "C"], /角色无效/, "claim_seat：非法角色被拒绝");
+  await rpc(H, "join_room", [seatRoom.code, "老B"]);
+  await rpc(G, "start_game", [seatRoom.room_id]);
+  const seatsPlaying = await rpc<any>(G2, "room_seats", [seatRoom.code]);
+  eq(
+    { status: seatsPlaying.status, pet: seatsPlaying.pet_name, seats: seatsPlaying.seats },
+    { status: "playing", pet: "座位测试", seats: [{ role: "A", nickname: "老A" }, { role: "B", nickname: "老B" }] },
+    "room_seats：开局后返回两个座位与宠物名"
+  );
+  const claimedA = await rpc<any>(G2, "claim_seat", [seatRoom.code, "A"]);
+  eq({ role: claimedA.role, player: claimedA.player_id }, { role: "A", player: seatRoom.player_id }, "claim_seat：认领 A 座位绑定到新用户");
+  eq(await asUser(G2, async () => (await db.query("select * from rooms where id = $1", [seatRoom.room_id])).rows.length), 1, "claim_seat：新用户可以读到房间（成为成员）");
+  eq(await asUser(G, async () => (await db.query("select * from rooms where id = $1", [seatRoom.room_id])).rows.length), 0, "claim_seat：旧设备不再能读到房间");
+  const claimedAgain = await rpc<any>(G2, "claim_seat", [seatRoom.code, "B"]);
+  eq({ role: claimedAgain.role, player: claimedAgain.player_id }, { role: "A", player: seatRoom.player_id }, "claim_seat：已是成员时幂等返回自己的座位");
+  const seatTasks = await tasksOf(seatRoom.room_id, 1);
+  const seatFeed = seatTasks.find((t) => t.task_type === "feed");
+  const seatSubmit = await rpc<any>(G2, "submit_care", [seatFeed.id, "pet_food", null]);
+  eq(seatSubmit.status, "completed", "claim_seat：认领后可以继续完成当天任务");
+  await expectError(null, "room_seats", [seatRoom.code], /permission denied/, "anon 不能调用 room_seats");
+  await expectError(null, "claim_seat", [seatRoom.code, "A"], /permission denied/, "anon 不能调用 claim_seat");
+
+  // ============================================================
   section("11. 前后端契约：supabase-backend.ts 调用的 RPC 与参数名必须和数据库一致");
   const backendSrc = readFileSync(join(root, "src", "lib", "supabase-backend.ts"), "utf8");
   const rpcContract: [string, string[]][] = [
     ["create_room", ["p_pet_name", "p_pet_type", "p_personality", "p_nickname"]],
     ["join_room", ["p_code", "p_nickname"]],
+    ["room_seats", ["p_code"]],
+    ["claim_seat", ["p_code", "p_role"]],
     ["start_game", ["p_room_id"]],
     ["submit_care", ["p_task_id", "p_choice", "p_content"]],
     ["settle_day", ["p_room_id", "p_day"]],

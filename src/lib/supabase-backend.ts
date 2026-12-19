@@ -12,6 +12,7 @@ import type {
   Message,
   Player,
   Room,
+  RoomSeats,
   RoomState,
   RoomStatus,
   SettleResult,
@@ -101,6 +102,31 @@ export const supabaseBackend: GameBackend = {
     const r = await callRpc<{ room_id: string; player_id: string; code: string; role: "A" | "B" }>("join_room", {
       p_code: code,
       p_nickname: nickname,
+    });
+    return { roomId: r.room_id, playerId: r.player_id, code: r.code, role: r.role };
+  },
+
+  async roomSeats(code) {
+    const r = await callRpc<{
+      room_id: string;
+      code: string;
+      pet_name: string;
+      status: RoomStatus;
+      seats: { role: "A" | "B"; nickname: string }[];
+    }>("room_seats", { p_code: code });
+    return {
+      roomId: r.room_id,
+      code: r.code,
+      petName: r.pet_name,
+      status: r.status,
+      seats: r.seats ?? [],
+    };
+  },
+
+  async claimSeat(code, role) {
+    const r = await callRpc<{ room_id: string; player_id: string; code: string; role: "A" | "B" }>("claim_seat", {
+      p_code: code,
+      p_role: role,
     });
     return { roomId: r.room_id, playerId: r.player_id, code: r.code, role: r.role };
   },
