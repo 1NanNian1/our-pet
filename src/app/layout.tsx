@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "我们的小宠物 · 两个人一起养",
   description: "两个人用 6 位房间码一起养一只宠物：每天喂食、遛弯、聊天，看它长大、解锁新东西、写宠物日记。",
   applicationName: "我们的小宠物",
-  manifest: "/manifest.webmanifest",
+  manifest: "/pwa.webmanifest",
   appleWebApp: {
     capable: true,
     title: "我们的小宠物",

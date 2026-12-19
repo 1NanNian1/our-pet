@@ -1,6 +1,6 @@
 /* 最简 Service Worker：让浏览器认为可安装（添加到主屏幕），网络优先、不缓存页面 HTML */
 const CACHE = "xiaodian-v1";
-const STATIC_PREFIXES = ["/_next/static/", "/icon-", "/apple-touch-icon", "/manifest.webmanifest"];
+const STATIC_PREFIXES = ["/_next/static/", "/icon-", "/apple-touch-icon", "/pwa.webmanifest"];
 
 self.addEventListener("install", () => {
   self.skipWaiting();
